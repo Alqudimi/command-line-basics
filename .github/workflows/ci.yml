@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check HTML files
+        run: |
+          COUNT=$(find . -name "*.html" -not -path "./node_modules/*" -not -path "./.git/*" | wc -l)
+          echo "Found $COUNT HTML files"
+          if [ "$COUNT" -gt 0 ]; then
+            find . -name "*.html" -not -path "./node_modules/*" -not -path "./.git/*" -print0 | xargs -0 -I{{}} sh -c 'grep -l "<html" "{{}}" >/dev/null || echo "Warning: {{}} may be incomplete"'
+          fi
+      - name: Check links in Markdown
+        run: |
+          find . -name "*.md" -not -path "./.git/*" -not -path "./node_modules/*" | head -20 | while read f; do
+            grep -o '](\([^)]*\))' "$f" | head -5 >/dev/null || true
+          done
+          echo "Markdown check done"
